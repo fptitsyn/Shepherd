@@ -21,6 +21,7 @@ namespace Authoring
                 Entity entity = GetEntity(TransformUsageFlags.Dynamic);
 
                 AddComponent<Sheep>(entity);
+                AddComponent(entity, new SheepArrival());
 
                 AddComponent(entity, new MoveSpeed
                 {

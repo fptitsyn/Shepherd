@@ -27,6 +27,11 @@ namespace Systems
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
+            if (SystemAPI.TryGetSingleton<HerdCommand>(out _))
+            {
+                return;
+            }
+            
             _timer += SystemAPI.Time.DeltaTime;
 
             if (_timer < 3f)

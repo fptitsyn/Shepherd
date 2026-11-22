@@ -534,9 +534,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c9132f6fe35a4b43956f7fbbd03e87cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Authoring.SheepAuthoring
-  moveSpeed: 150
+  moveSpeed: 3
   health: 100
-  targetPosition: {x: 80, y: 0, z: 80}
+  targetPosition: {x: 25, y: 0, z: 60}
   detectionRadius: 6
   escapeDistance: 4
 --- !u!136 &6374771236267840529

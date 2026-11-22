@@ -23,6 +23,7 @@ namespace Systems
             SpawnLayout layout = SystemAPI.GetComponent<SpawnLayout>(spawnerEntity);
 
             ref BlobArray<float3> positions = ref layout.BlobReference.Value.Positions;
+            int spawnedCount = positions.Length;
 
             EntityCommandBuffer ecb = new EntityCommandBuffer(Allocator.Temp);
 
@@ -42,6 +43,13 @@ namespace Systems
 
             ecb.Playback(state.EntityManager);
             ecb.Dispose();
+            
+            if (SystemAPI.TryGetSingletonEntity<HerdStats>(out Entity statsEntity))
+            {
+                HerdStats stats = SystemAPI.GetComponent<HerdStats>(statsEntity);
+                stats.Spawned += spawnedCount;
+                SystemAPI.SetComponent(statsEntity, stats);
+            }
         }
     }
 }

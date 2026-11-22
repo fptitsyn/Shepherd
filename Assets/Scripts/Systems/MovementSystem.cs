@@ -25,10 +25,12 @@ namespace Systems
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
-            MovementJob job = new MovementJob
+            if (SystemAPI.TryGetSingleton<HerdCommand>(out HerdCommand command) && command.Version == 0)
             {
-                DeltaTime = SystemAPI.Time.DeltaTime
-            };
+                return;
+            }
+            
+            MovementJob job = new MovementJob();
             
             state.Dependency = job.ScheduleParallel(_sheepMovementQuery, state.Dependency);
         }
@@ -36,8 +38,6 @@ namespace Systems
         [BurstCompile]
         public partial struct MovementJob : IJobEntity
         {
-            public float DeltaTime;
-            
             [BurstCompile]
             public void Execute(ref PhysicsVelocity velocity, ref PhysicsMass mass,
                 in LocalTransform transform, in MoveTarget target, in MoveSpeed speed, in Danger danger)
@@ -55,7 +55,7 @@ namespace Systems
 
                 if (distance > 0.1f)
                 {
-                    horizontalVelocity = direction / distance * speed.Value * DeltaTime;
+                    horizontalVelocity = direction / distance * speed.Value;
                 }
 
                 velocity.Linear.x = horizontalVelocity.x;
