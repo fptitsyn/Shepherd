@@ -1,56 +1,60 @@
-﻿using Components;
+using Components;
 using Unity.Burst;
 using Unity.Entities;
-using Unity.Mathematics;
 
 namespace Systems
 {
+    [UpdateInGroup(typeof(FixedStepSimulationSystemGroup))]
+    [UpdateBefore(typeof(RandomTargetSystem))]
+    [UpdateBefore(typeof(AStarPathSystem))]
     public partial struct HerdCommandSystem : ISystem
     {
         private EntityQuery _sheepQuery;
-        private uint _lastVersion;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
             _sheepQuery = SystemAPI.QueryBuilder()
-                .WithAll<Sheep, SheepArrival>()
-                .WithAllRW<MoveTarget>()
+                .WithAll<Sheep, Danger>()
+                .WithAllRW<WanderState, GoToPenState>()
+                .WithAllRW<FleeState, SheepPathProgress>()
+                .WithOptions(EntityQueryOptions.IgnoreComponentEnabledState)
                 .Build();
 
             state.RequireForUpdate(_sheepQuery);
-            state.RequireForUpdate<GoalZone>();
-            state.RequireForUpdate<HerdCommand>();
         }
 
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
-            HerdCommand command = SystemAPI.GetSingleton<HerdCommand>();
-
-            if (command.Version == 0 || command.Version == _lastVersion)
+            UpdateStateJob job = new UpdateStateJob
             {
-                return;
-            }
-
-            GoalZone goal = SystemAPI.GetSingleton<GoalZone>();
-            AssignGoalJob job = new AssignGoalJob { GoalPosition = goal.Center };
+                Called = SystemAPI.TryGetSingleton<HerdCommand>(out HerdCommand command) && command.Called
+            };
 
             state.Dependency = job.ScheduleParallel(_sheepQuery, state.Dependency);
-            _lastVersion = command.Version;
         }
 
         [BurstCompile]
-        public partial struct AssignGoalJob : IJobEntity
+        [WithOptions(EntityQueryOptions.IgnoreComponentEnabledState)]
+        public partial struct UpdateStateJob : IJobEntity
         {
-            public float3 GoalPosition;
+            public bool Called;
 
-            public void Execute(ref MoveTarget target, in SheepArrival arrival)
+            public void Execute(in Danger danger, ref SheepPathProgress progress, EnabledRefRW<WanderState> wander,
+                EnabledRefRW<GoToPenState> goToPen, EnabledRefRW<FleeState> flee)
             {
-                if (!arrival.HasArrived)
+                bool shouldFlee = danger.IsFleeing;
+                bool shouldGoToPen = Called && !shouldFlee;
+
+                if (goToPen.ValueRO != shouldGoToPen)
                 {
-                    target.Position = GoalPosition;
+                    progress.LastCell = -1;
                 }
+
+                wander.ValueRW = !Called && !shouldFlee;
+                goToPen.ValueRW = shouldGoToPen;
+                flee.ValueRW = shouldFlee;
             }
         }
     }

@@ -1,4 +1,4 @@
-﻿using Components;
+using Components;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -22,6 +22,14 @@ namespace Authoring
 
                 AddComponent<Sheep>(entity);
                 AddComponent(entity, new SheepArrival());
+                AddComponent<WanderState>(entity);
+                AddComponent<GoToPenState>(entity);
+                AddComponent<FleeState>(entity);
+                AddComponent(entity, new SheepPathProgress { LastCell = -1 });
+                AddBuffer<SheepPathStep>(entity);
+
+                SetComponentEnabled<GoToPenState>(entity, false);
+                SetComponentEnabled<FleeState>(entity, false);
 
                 AddComponent(entity, new MoveSpeed
                 {

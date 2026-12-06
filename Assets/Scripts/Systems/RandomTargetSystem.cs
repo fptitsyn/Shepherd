@@ -1,37 +1,35 @@
-﻿using Components;
+using Components;
 using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
+using Unity.Transforms;
 
 namespace Systems
 {
+    [UpdateInGroup(typeof(FixedStepSimulationSystemGroup))]
+    [UpdateAfter(typeof(HerdCommandSystem))]
+    [UpdateBefore(typeof(MovementSystem))]
     public partial struct RandomTargetSystem : ISystem
     {
-        private EntityQuery _randomTargetQuery;
+        private EntityQuery _sheepQuery;
         private float _timer;
-        private uint _seed;
+        private Random _random;
 
         public void OnCreate(ref SystemState state)
         {
-            _timer = 0f;
-            _seed = (uint)UnityEngine.Random.Range(1, 100000);
+            _random = new Random((uint)UnityEngine.Random.Range(1, 100000));
 
-            _randomTargetQuery = SystemAPI.QueryBuilder()
-                .WithAll<Sheep, Danger>()
+            _sheepQuery = SystemAPI.QueryBuilder()
+                .WithAll<Sheep, WanderState, LocalTransform>()
                 .WithAllRW<MoveTarget>()
                 .Build();
 
-            state.RequireForUpdate(_randomTargetQuery);
+            state.RequireForUpdate(_sheepQuery);
         }
 
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
-            if (SystemAPI.TryGetSingleton<HerdCommand>(out _))
-            {
-                return;
-            }
-            
             _timer += SystemAPI.Time.DeltaTime;
 
             if (_timer < 3f)
@@ -39,45 +37,30 @@ namespace Systems
                 return;
             }
 
-            _timer %= 3f;
-            _seed = _seed == uint.MaxValue ? 1 : _seed + 1;
+            _timer -= 3f;
 
-            RandomTargetJob job = new RandomTargetJob
-            {
-                Seed = _seed,
-                Chance = 0.02f,
-                TargetOffset = 15f
-            };
-
-            state.Dependency = job.ScheduleParallel(_randomTargetQuery, state.Dependency);
+            RandomTargetJob job = new RandomTargetJob { Seed = _random.NextUInt() };
+            state.Dependency = job.ScheduleParallel(_sheepQuery, state.Dependency);
         }
 
         [BurstCompile]
         public partial struct RandomTargetJob : IJobEntity
         {
             public uint Seed;
-            public float Chance;
-            public float TargetOffset;
 
-            public void Execute(Entity entity, ref MoveTarget target, in Danger danger)
+            public void Execute(Entity entity, ref MoveTarget target, in LocalTransform transform)
             {
-                if (danger.IsFleeing)
-                {
-                    return;
-                }
-
                 uint seed = math.hash(new uint3(Seed, (uint)entity.Index, (uint)entity.Version));
                 Random random = new Random(math.max(1u, seed));
 
-                if (random.NextFloat() >= Chance)
+                if (random.NextFloat() >= 0.1f)
                 {
                     return;
                 }
 
-                float x = random.NextFloat(-TargetOffset, TargetOffset);
-                float z = random.NextFloat(-TargetOffset, TargetOffset);
-
-                target.Position += new float3(x, 0f, z);
+                float x = random.NextFloat(-3f, 3f);
+                float z = random.NextFloat(-3f, 3f);
+                target.Position = transform.Position + new float3(x, 0f, z);
             }
         }
     }

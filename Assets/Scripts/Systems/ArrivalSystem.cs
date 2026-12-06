@@ -1,13 +1,17 @@
-﻿using Components;
+using Components;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
 using Unity.Mathematics;
+using Unity.Physics.Systems;
 using Unity.Transforms;
 
 namespace Systems
 {
+    [UpdateInGroup(typeof(FixedStepSimulationSystemGroup))]
+    [UpdateAfter(typeof(PhysicsSystemGroup))]
+    [UpdateAfter(typeof(TriggerSystem))]
     public partial struct ArrivalSystem : ISystem
     {
         private EntityQuery _sheepQuery;

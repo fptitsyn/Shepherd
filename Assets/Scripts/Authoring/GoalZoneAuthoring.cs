@@ -19,7 +19,7 @@ namespace Authoring
                 AddComponent(entity, new GoalZone
                 {
                     Center = goalTransform.position,
-                    Radius = math.max(0.1f, authoring.radius)
+                    Radius = authoring.radius
                 });
 
                 AddComponent(entity, new HerdCommand());

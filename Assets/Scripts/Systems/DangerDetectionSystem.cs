@@ -1,13 +1,16 @@
-﻿using Components;
+using Components;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Physics;
+using Unity.Physics.Systems;
 using Unity.Transforms;
 
 namespace Systems
 {
+    [UpdateInGroup(typeof(FixedStepSimulationSystemGroup))]
+    [UpdateAfter(typeof(PhysicsSystemGroup))]
     public partial struct DangerDetectionSystem : ISystem
     {
         private EntityQuery _sheepDangerQuery;
@@ -48,7 +51,7 @@ namespace Systems
 
                 if (danger.IsFleeing)
                 {
-                    if (math.distancesq(danger.SteeringTarget.xy, position.xy) <= 0.09f)
+                    if (math.distancesq(danger.SteeringTarget.xz, position.xz) <= 0.09f)
                     {
                         danger.IsFleeing = false;
                     }

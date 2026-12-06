@@ -1,4 +1,4 @@
-﻿using Components;
+using Components;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -37,6 +37,7 @@ namespace Systems
                 transform.Position = position;
 
                 ecb.SetComponent(sheep, transform);
+                ecb.SetComponent(sheep, new MoveTarget { Position = position });
             }
 
             ecb.DestroyEntity(spawnerEntity);

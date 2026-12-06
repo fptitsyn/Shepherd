@@ -11,7 +11,7 @@ namespace Components
 
     public struct HerdCommand : IComponentData
     {
-        public uint Version;
+        public bool Called;
     }
 
     public struct HerdStats : IComponentData
