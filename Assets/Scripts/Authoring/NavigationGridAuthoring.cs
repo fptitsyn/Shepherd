@@ -8,7 +8,7 @@ namespace Authoring
 {
     public class NavigationGridAuthoring : MonoBehaviour
     {
-        [SerializeField] private Vector2 originXZ = new Vector2(-12f, -12f);
+        [SerializeField] private Vector2 originXZ = new(-12f, -12f);
         [SerializeField, Min(1)] private int width = 168;
         [SerializeField, Min(1)] private int depth = 108;
         [SerializeField, Min(0.5f)] private float cellSize = 1f;
@@ -21,12 +21,12 @@ namespace Authoring
             {
                 SheepNavigationGrid field = new SheepNavigationGrid
                 {
-                    Origin = (float2)authoring.originXZ,
+                    Origin = authoring.originXZ,
                     Size = new int2(math.clamp(authoring.width, 1, 512), math.clamp(authoring.depth, 1, 512)),
                     CellSize = math.max(0.5f, authoring.cellSize)
                 };
 
-                float3 goal = (float3)GetComponent<Transform>().position;
+                float3 goal = GetComponent<Transform>().position;
 
                 if (!field.TryGetIndex(goal.xz, out int goalIndex))
                 {
@@ -89,9 +89,9 @@ namespace Authoring
             {
                 Vector3 halfSize = box.size * 0.5f;
 
-                float3 axisX = (float3)wall.TransformVector(new Vector3(halfSize.x, 0f, 0f));
-                float3 axisY = (float3)wall.TransformVector(new Vector3(0f, halfSize.y, 0f));
-                float3 axisZ = (float3)wall.TransformVector(new Vector3(0f, 0f, halfSize.z));
+                float3 axisX = wall.TransformVector(new Vector3(halfSize.x, 0f, 0f));
+                float3 axisY = wall.TransformVector(new Vector3(0f, halfSize.y, 0f));
+                float3 axisZ = wall.TransformVector(new Vector3(0f, 0f, halfSize.z));
 
                 float2 center = ((float3)wall.TransformPoint(box.center)).xz;
                 float2 halfBounds = (math.abs(axisX) + math.abs(axisY) + math.abs(axisZ)).xz;

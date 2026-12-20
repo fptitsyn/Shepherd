@@ -33,6 +33,7 @@ namespace Systems
             SheepDangerDetectionJob job = new SheepDangerDetectionJob
             {
                 World = SystemAPI.GetSingleton<PhysicsWorldSingleton>(),
+                SheepLookup = SystemAPI.GetComponentLookup<Sheep>(true),
                 Wolves = SystemAPI.GetComponentLookup<Wolf>(true)
             };
 
@@ -43,71 +44,53 @@ namespace Systems
         public partial struct SheepDangerDetectionJob : IJobEntity
         {
             [ReadOnly] public PhysicsWorldSingleton World;
+            [ReadOnly] public ComponentLookup<Sheep> SheepLookup;
             [ReadOnly] public ComponentLookup<Wolf> Wolves;
 
-            public void Execute(ref Danger danger, in LocalTransform transform)
+            public void Execute(Entity entity, ref Danger danger, in LocalTransform transform)
             {
                 float3 position = transform.Position;
 
-                if (danger.IsFleeing)
-                {
-                    if (math.distancesq(danger.SteeringTarget.xz, position.xz) <= 0.09f)
-                    {
-                        danger.IsFleeing = false;
-                    }
-
-                    return;
-                }
-
-                NativeList<DistanceHit> hits = new NativeList<DistanceHit>(Allocator.Temp);
-                CollisionWorld collisionWorld = World.CollisionWorld;
-
+                const float spacing = 1.8f;
+                float radius = danger.IsFleeing ? danger.ReleaseRadius : danger.DetectionRadius;
+                float nearest = radius;
+                float3 escape = float3.zero;
+                float3 separation = float3.zero;
+                CollisionWorld world = World.CollisionWorld;
                 CollisionFilter filter = new CollisionFilter
                 {
                     BelongsTo = 1 << 6,
-                    CollidesWith = (1 << 7),
-                    GroupIndex = 0
+                    CollidesWith = (1 << 6) | (1 << 7)
                 };
-                collisionWorld.OverlapSphere(position, danger.DetectionRadius, ref hits, filter);
 
-                bool foundWolf = false;
-                float nearestDistanceSq = float.MaxValue;
-                float3 nearestWolfPosition = float3.zero;
+                var hits = new NativeList<DistanceHit>(Allocator.Temp);
+                world.OverlapSphere(position, math.max(radius, spacing), ref hits, filter);
 
-                for (int i = 0; i < hits.Length; i++)
+                foreach (DistanceHit hit in hits)
                 {
-                    DistanceHit hit = hits[i];
-
-                    if (!Wolves.HasComponent(hit.Entity))
+                    if (hit.Entity == entity)
                     {
                         continue;
                     }
 
-                    float3 wolfPosition = collisionWorld.Bodies[hit.RigidBodyIndex].WorldFromBody.pos;
-                    float distanceSq = math.distancesq(position, wolfPosition);
-
-                    if (distanceSq < nearestDistanceSq)
+                    float3 away = position - world.Bodies[hit.RigidBodyIndex].WorldFromBody.pos;
+                    away.y = 0f;
+                    float distance = math.length(away);
+                    if (Wolves.HasComponent(hit.Entity) && distance < nearest)
                     {
-                        nearestDistanceSq = distanceSq;
-                        nearestWolfPosition = wolfPosition;
-                        foundWolf = true;
+                        nearest = distance;
+                        escape = math.normalizesafe(away, new float3(0f, 0f, 1f));
+                    }
+                    else if (SheepLookup.HasComponent(hit.Entity) && distance < spacing)
+                    {
+                        separation += math.normalizesafe(away) * (1f - distance / spacing);
                     }
                 }
 
                 hits.Dispose();
-
-                if (!foundWolf)
-                {
-                    return;
-                }
-
-                float3 direction = position - nearestWolfPosition;
-                direction.y = 0f;
-
-                direction = math.normalizesafe(direction, new float3(0f, 0f, 1f));
-
-                danger.SteeringTarget = position + direction * danger.EscapeDistance;
-                danger.IsFleeing = true;
+                danger.Separation = separation / math.max(1f, math.length(separation)) * 0.65f;
+                danger.IsFleeing = nearest < radius;
+                danger.SteeringTarget = position + escape * danger.ReleaseRadius;
             }
         }
     }

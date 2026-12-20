@@ -52,11 +52,18 @@ namespace Systems
                 float distance = math.length(direction);
                 float3 horizontalVelocity = float3.zero;
 
+                float limit = math.max(0f, speed.Value);
                 if (distance > 0.1f)
                 {
                     float maxSpeed = (distance - 0.1f) / math.max(DeltaTime, 0.0001f);
-                    float movementSpeed = math.min(math.max(0f, speed.Value), maxSpeed);
+                    float movementSpeed = math.min(limit, maxSpeed);
                     horizontalVelocity = direction / distance * movementSpeed;
+                }
+
+                horizontalVelocity += danger.Separation * limit;
+                if (math.lengthsq(horizontalVelocity) > limit * limit)
+                {
+                    horizontalVelocity = math.normalize(horizontalVelocity) * limit;
                 }
 
                 velocity.Linear.x = horizontalVelocity.x;

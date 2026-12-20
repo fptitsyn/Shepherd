@@ -537,8 +537,8 @@ MonoBehaviour:
   moveSpeed: 3
   health: 100
   targetPosition: {x: 25, y: 0, z: 60}
-  detectionRadius: 6
-  escapeDistance: 4
+  detectionRadius: 3
+  releaseRadius: 5
 --- !u!136 &6374771236267840529
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -552,7 +552,7 @@ CapsuleCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 64
+    m_Bits: 0
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0

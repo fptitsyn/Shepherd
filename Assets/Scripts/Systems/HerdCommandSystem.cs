@@ -6,7 +6,7 @@ namespace Systems
 {
     [UpdateInGroup(typeof(FixedStepSimulationSystemGroup))]
     [UpdateBefore(typeof(RandomTargetSystem))]
-    [UpdateBefore(typeof(AStarPathSystem))]
+    [UpdateBefore(typeof(FlowFieldSystem))]
     public partial struct HerdCommandSystem : ISystem
     {
         private EntityQuery _sheepQuery;
@@ -17,7 +17,7 @@ namespace Systems
             _sheepQuery = SystemAPI.QueryBuilder()
                 .WithAll<Sheep, Danger>()
                 .WithAllRW<WanderState, GoToPenState>()
-                .WithAllRW<FleeState, SheepPathProgress>()
+                .WithAllRW<FleeState>()
                 .WithOptions(EntityQueryOptions.IgnoreComponentEnabledState)
                 .Build();
 
@@ -41,16 +41,11 @@ namespace Systems
         {
             public bool Called;
 
-            public void Execute(in Danger danger, ref SheepPathProgress progress, EnabledRefRW<WanderState> wander,
+            public void Execute(in Danger danger, EnabledRefRW<WanderState> wander,
                 EnabledRefRW<GoToPenState> goToPen, EnabledRefRW<FleeState> flee)
             {
                 bool shouldFlee = danger.IsFleeing;
                 bool shouldGoToPen = Called && !shouldFlee;
-
-                if (goToPen.ValueRO != shouldGoToPen)
-                {
-                    progress.LastCell = -1;
-                }
 
                 wander.ValueRW = !Called && !shouldFlee;
                 goToPen.ValueRW = shouldGoToPen;

@@ -7,21 +7,6 @@ namespace Components
     public struct GoToPenState : IComponentData, IEnableableComponent { }
     public struct FleeState : IComponentData, IEnableableComponent { }
 
-    public struct SheepPathProgress : IComponentData
-    {
-        public int LastCell;
-        public int LastWalkableCell;
-        public float2 ProgressPosition;
-        public float TimeWithoutProgress;
-        public Entity GridEntity;
-    }
-
-    [InternalBufferCapacity(16)]
-    public struct SheepPathStep : IBufferElementData
-    {
-        public int Cell;
-    }
-
     public enum NavigationCell : byte
     {
         Open,

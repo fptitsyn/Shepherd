@@ -11,8 +11,8 @@ namespace Authoring
         [SerializeField] private int health = 100;
         [SerializeField] private Vector3 targetPosition;
 
-        [SerializeField, Min(0.1f)] private float detectionRadius = 8f;
-        [SerializeField, Min(0.1f)] private float escapeDistance = 12f;
+        [SerializeField, Min(0.1f)] private float detectionRadius = 3f;
+        [SerializeField, Min(0.1f)] private float releaseRadius = 5f;
 
         private class SheepAuthoringBaker : Baker<SheepAuthoring>
         {
@@ -25,8 +25,6 @@ namespace Authoring
                 AddComponent<WanderState>(entity);
                 AddComponent<GoToPenState>(entity);
                 AddComponent<FleeState>(entity);
-                AddComponent(entity, new SheepPathProgress { LastCell = -1 });
-                AddBuffer<SheepPathStep>(entity);
 
                 SetComponentEnabled<GoToPenState>(entity, false);
                 SetComponentEnabled<FleeState>(entity, false);
@@ -49,7 +47,7 @@ namespace Authoring
                 AddComponent(entity, new Danger
                 {
                     DetectionRadius = authoring.detectionRadius,
-                    EscapeDistance = authoring.escapeDistance,
+                    ReleaseRadius = math.max(authoring.detectionRadius, authoring.releaseRadius),
                     IsFleeing = false,
                     SteeringTarget = authoring.targetPosition
                 });
