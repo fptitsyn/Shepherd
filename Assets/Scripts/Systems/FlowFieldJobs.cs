@@ -36,36 +36,58 @@ namespace Systems
 
     internal static class GridSteps
     {
-        // The nine offsets form a 3x3 square. Skip the center and blocked corners.
-        public static int Neighbor(SheepNavigationGrid grid, int cell, int offset, out int length)
+        // Обходим квадрат 3 × 3 слева направо по строкам. В центре — проверяемая клетка.
+        private const int Radius = 1;
+        private const int Side = Radius * 2 + 1;
+        public const int CellCount = Side * Side;
+        private const int NoNeighbor = -1;
+
+        // Диагональ квадрата длиннее стороны в √2 раза. Используем целые веса для Дейкстры.
+        private const int StraightCost = 10;
+        private const int DiagonalCost = 14;
+
+        public static int Neighbor(SheepNavigationGrid grid, int cell, int slot, out int stepCost)
         {
-            int dx = offset % 3 - 1;
-            int dz = offset / 3 - 1;
+            // Номер позиции в квадрате превращаем в смещение от центра по X и Z.
+            int offsetX = slot % Side - Radius;
+            int offsetZ = slot / Side - Radius;
+            bool isDiagonal = offsetX != 0 && offsetZ != 0;
+            stepCost = isDiagonal ? DiagonalCost : StraightCost;
+
+            if (offsetX == 0 && offsetZ == 0)
+            {
+                return NoNeighbor;
+            }
+
+            // Проверяем координаты до перевода в индекс, чтобы не перескочить на соседнюю строку.
             int width = grid.Size.x;
-            int x = cell % width + dx;
-            int z = cell / width + dz;
-            bool diagonal = dx != 0 && dz != 0;
-            length = diagonal ? 14 : 10;
-
-            if (offset == 4 || x < 0 || z < 0 || x >= width || z >= grid.Size.y)
+            int neighborX = cell % width + offsetX;
+            int neighborZ = cell / width + offsetZ;
+            if (neighborX < 0 || neighborZ < 0 || neighborX >= width || neighborZ >= grid.Size.y)
             {
-                return -1;
+                return NoNeighbor;
             }
 
-            int next = z * width + x;
+            int neighbor = neighborZ * width + neighborX;
             ref var cells = ref grid.Blob.Value.Cells;
-            if (cells[next] == NavigationCell.Wall)
+            if (cells[neighbor] == NavigationCell.Wall)
             {
-                return -1;
+                return NoNeighbor;
             }
 
-            if (diagonal && (cells[cell] != NavigationCell.Open || cells[next] != NavigationCell.Open
-                || cells[cell + dx] != NavigationCell.Open || cells[cell + dz * width] != NavigationCell.Open))
+            // По прямой можно пройти через Clearance. Для диагонали нужен свободный квадрат 2 × 2.
+            if (isDiagonal)
             {
-                return -1;
+                int sideAlongX = cell + offsetX;
+                int sideAlongZ = cell + offsetZ * width;
+                if (cells[cell] != NavigationCell.Open || cells[neighbor] != NavigationCell.Open
+                    || cells[sideAlongX] != NavigationCell.Open || cells[sideAlongZ] != NavigationCell.Open)
+                {
+                    return NoNeighbor;
+                }
             }
 
-            return next;
+            return neighbor;
         }
     }
 
@@ -75,7 +97,6 @@ namespace Systems
         public SheepNavigationGrid Grid;
         [ReadOnly] public NativeArray<int> Costs;
         public NativeArray<int> Distance;
-
 
         public void Execute()
         {
@@ -95,16 +116,16 @@ namespace Systems
                     continue;
                 }
 
-                for (int i = 0; i < 9; i++)
+                for (int slot = 0; slot < GridSteps.CellCount; slot++)
                 {
-                    int neighbor = GridSteps.Neighbor(Grid, current.Cell, i, out int length);
+                    int neighbor = GridSteps.Neighbor(Grid, current.Cell, slot, out int stepCost);
                     if (neighbor < 0)
                     {
                         continue;
                     }
 
                     // Reverse search: the sheep enters current from neighbor.
-                    int cost = current.Cost + length * Costs[current.Cell];
+                    int cost = current.Cost + stepCost * Costs[current.Cell];
                     if (cost < Distance[neighbor])
                     {
                         Distance[neighbor] = cost;
@@ -202,11 +223,11 @@ namespace Systems
                 return;
             }
 
-            for (int i = 0; i < 9; i++)
+            for (int slot = 0; slot < GridSteps.CellCount; slot++)
             {
-                int neighbor = GridSteps.Neighbor(Grid, cell, i, out int length);
+                int neighbor = GridSteps.Neighbor(Grid, cell, slot, out int stepCost);
                 if (neighbor >= 0 && Distance[neighbor] < Distance[cell]
-                    && Distance[neighbor] + length * Costs[neighbor] == Distance[cell])
+                    && Distance[neighbor] + stepCost * Costs[neighbor] == Distance[cell])
                 {
                     Next[cell] = neighbor;
                     return;

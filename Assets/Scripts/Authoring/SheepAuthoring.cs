@@ -21,6 +21,8 @@ namespace Authoring
                 Entity entity = GetEntity(TransformUsageFlags.Dynamic);
 
                 AddComponent<Sheep>(entity);
+                AddComponent(entity, new SheepAnimation());
+                BakeModel(entity);
                 AddComponent(entity, new SheepArrival());
                 AddComponent<WanderState>(entity);
                 AddComponent<GoToPenState>(entity);
@@ -51,6 +53,40 @@ namespace Authoring
                     IsFleeing = false,
                     SteeringTarget = authoring.targetPosition
                 });
+            }
+
+            private void BakeModel(Entity sheep)
+            {
+                var parts = AddBuffer<SheepPart>(sheep);
+                foreach (Transform child in GetComponentsInChildren<Transform>())
+                {
+                    PartType type;
+                    if (child.name == "Model")
+                    {
+                        type = PartType.Model;
+                    }
+                    else if (child.name == "Head")
+                    {
+                        type = PartType.Head;
+                    }
+                    else if (child.name.StartsWith("Sphere"))
+                    {
+                        type = PartType.Leg;
+                    }
+                    else
+                    {
+                        continue;
+                    }
+
+                    float3 position = child.localPosition;
+                    parts.Add(new SheepPart
+                    {
+                        Entity = GetEntity(child.gameObject, TransformUsageFlags.Dynamic),
+                        Type = type,
+                        RestPosition = position,
+                        StrideSign = math.sign(position.x * position.y)
+                    });
+                }
             }
         }
     }
