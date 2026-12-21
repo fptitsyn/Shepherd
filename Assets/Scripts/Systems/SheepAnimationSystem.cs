@@ -102,12 +102,10 @@ namespace Systems
                     }
                     else if (part.Type == PartType.Head)
                     {
-                        // Body повёрнут на 90° вокруг X. Локальная ось -Z идёт вверх, +Y идёт вперёд.
                         transform.Position.z -= headLift;
                     }
                     else
                     {
-                        // Компенсируем подъём туловища и приподнимаем только вынесенную вперёд ногу.
                         float forwardStep = legStride * part.StrideSign;
                         float legLift = math.max(0f, forwardStep) * LegLiftRatio;
                         transform.Position.y += forwardStep;
@@ -147,7 +145,6 @@ namespace Systems
 
             private static float3 SampleLoop(float cycles, float3 first, float3 second, float3 third, float3 fourth)
             {
-                // Например, 1.25 цикла означает четверть следующего цикла, то есть начало второго кадра.
                 float framePosition = math.frac(cycles) * FramesPerCycle;
                 float frameProgress = math.frac(framePosition);
                 switch ((int)framePosition)

@@ -3,6 +3,7 @@ using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace Systems
 {
@@ -12,7 +13,7 @@ namespace Systems
         public SheepNavigationGrid Grid;
         [ReadOnly] public NativeArray<float2> Wolves;
         [WriteOnly] public NativeArray<int> Costs;
-
+        
         public void Execute(int index)
         {
             NavigationCell cell = Grid.Blob.Value.Cells[index];
@@ -27,7 +28,7 @@ namespace Systems
             foreach (float2 wolf in Wolves)
             {
                 float danger = math.saturate(1f - math.distance(center, wolf) / 10f);
-                cost += (int)math.round(199f * danger * danger);
+                cost += (int)math.round(200f * danger * danger);
             }
 
             Costs[index] = cost;
@@ -36,19 +37,16 @@ namespace Systems
 
     internal static class GridSteps
     {
-        // Обходим квадрат 3 × 3 слева направо по строкам. В центре — проверяемая клетка.
         private const int Radius = 1;
         private const int Side = Radius * 2 + 1;
         public const int CellCount = Side * Side;
         private const int NoNeighbor = -1;
 
-        // Диагональ квадрата длиннее стороны в √2 раза. Используем целые веса для Дейкстры.
         private const int StraightCost = 10;
-        private const int DiagonalCost = 14;
+        private const float DiagonalCost = StraightCost * math.SQRT2;
 
-        public static int Neighbor(SheepNavigationGrid grid, int cell, int slot, out int stepCost)
+        public static int Neighbor(SheepNavigationGrid grid, int cell, int slot, out float stepCost)
         {
-            // Номер позиции в квадрате превращаем в смещение от центра по X и Z.
             int offsetX = slot % Side - Radius;
             int offsetZ = slot / Side - Radius;
             bool isDiagonal = offsetX != 0 && offsetZ != 0;
@@ -59,7 +57,6 @@ namespace Systems
                 return NoNeighbor;
             }
 
-            // Проверяем координаты до перевода в индекс, чтобы не перескочить на соседнюю строку.
             int width = grid.Size.x;
             int neighborX = cell % width + offsetX;
             int neighborZ = cell / width + offsetZ;
@@ -75,7 +72,6 @@ namespace Systems
                 return NoNeighbor;
             }
 
-            // По прямой можно пройти через Clearance. Для диагонали нужен свободный квадрат 2 × 2.
             if (isDiagonal)
             {
                 int sideAlongX = cell + offsetX;
@@ -96,7 +92,7 @@ namespace Systems
     {
         public SheepNavigationGrid Grid;
         [ReadOnly] public NativeArray<int> Costs;
-        public NativeArray<int> Distance;
+        public NativeArray<float> Distance;
 
         public void Execute()
         {
@@ -111,21 +107,20 @@ namespace Systems
             while (queue.Length > 0)
             {
                 Node current = Pop(ref queue);
-                if (current.Cost != Distance[current.Cell])
+                if (!Mathf.Approximately(current.Cost, Distance[current.Cell]))
                 {
                     continue;
                 }
 
                 for (int slot = 0; slot < GridSteps.CellCount; slot++)
                 {
-                    int neighbor = GridSteps.Neighbor(Grid, current.Cell, slot, out int stepCost);
+                    int neighbor = GridSteps.Neighbor(Grid, current.Cell, slot, out float stepCost);
                     if (neighbor < 0)
                     {
                         continue;
                     }
 
-                    // Reverse search: the sheep enters current from neighbor.
-                    int cost = current.Cost + stepCost * Costs[current.Cell];
+                    float cost = current.Cost + stepCost * Costs[current.Cell];
                     if (cost < Distance[neighbor])
                     {
                         Distance[neighbor] = cost;
@@ -140,7 +135,7 @@ namespace Systems
         private struct Node
         {
             public int Cell;
-            public int Cost;
+            public float Cost;
 
             public bool ComesBefore(Node other) => Cost < other.Cost;
         }
@@ -206,13 +201,13 @@ namespace Systems
     {
         public SheepNavigationGrid Grid;
         [ReadOnly] public NativeArray<int> Costs;
-        [ReadOnly] public NativeArray<int> Distance;
+        [ReadOnly] public NativeArray<float> Distance;
         [WriteOnly] public NativeArray<int> Next;
 
         public void Execute(int cell)
         {
             Next[cell] = -1;
-            if (Costs[cell] == 0 || Distance[cell] == int.MaxValue)
+            if (Costs[cell] == 0 || Mathf.Approximately(Distance[cell], int.MaxValue))
             {
                 return;
             }
@@ -225,9 +220,9 @@ namespace Systems
 
             for (int slot = 0; slot < GridSteps.CellCount; slot++)
             {
-                int neighbor = GridSteps.Neighbor(Grid, cell, slot, out int stepCost);
+                int neighbor = GridSteps.Neighbor(Grid, cell, slot, out float stepCost);
                 if (neighbor >= 0 && Distance[neighbor] < Distance[cell]
-                    && Distance[neighbor] + stepCost * Costs[neighbor] == Distance[cell])
+                    && Mathf.Approximately(Distance[neighbor] + stepCost * Costs[neighbor], Distance[cell]))
                 {
                     Next[cell] = neighbor;
                     return;

@@ -5,6 +5,7 @@ using Unity.Entities;
 using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Transforms;
+using UnityEngine;
 
 namespace Systems
 {
@@ -46,7 +47,7 @@ namespace Systems
             SystemAPI.TryGetSingleton<SheepNavigationGrid>(out var grid);
             bool changed = !_grid.Blob.Equals(grid.Blob) || _grid.GoalCell != grid.GoalCell
                 || !_grid.Origin.Equals(grid.Origin) || !_grid.Size.Equals(grid.Size)
-                || _grid.CellSize != grid.CellSize;
+                || !Mathf.Approximately(_grid.CellSize, grid.CellSize);
 
             JobHandle dependency = JobHandle.CombineDependencies(state.Dependency, _lastUse);
             if (grid.Blob.IsCreated)
@@ -95,10 +96,26 @@ namespace Systems
             }
 
             var costs = new NativeArray<int>(count, Allocator.TempJob);
-            var distance = new NativeArray<int>(count, Allocator.TempJob);
-            var costJob = new CostFieldJob { Grid = grid, Wolves = wolves, Costs = costs };
-            var integration = new IntegrationFieldJob { Grid = grid, Costs = costs, Distance = distance };
-            var flow = new FlowFieldJob { Grid = grid, Costs = costs, Distance = distance, Next = _next };
+            var distance = new NativeArray<float>(count, Allocator.TempJob);
+            var costJob = new CostFieldJob
+            {
+                Grid = grid,
+                Wolves = wolves,
+                Costs = costs
+            };
+            var integration = new IntegrationFieldJob 
+            { 
+                Grid = grid,
+                Costs = costs,
+                Distance = distance 
+            };
+            var flow = new FlowFieldJob
+            {
+                Grid = grid,
+                Costs = costs,
+                Distance = distance,
+                Next = _next
+            };
 
             JobHandle handle = costJob.Schedule(count, 64, dependency);
             handle = integration.Schedule(handle);
