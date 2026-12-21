@@ -265,6 +265,7 @@ GameObject:
   - component: {fileID: 330585544}
   - component: {fileID: 330585547}
   - component: {fileID: 330585548}
+  - component: {fileID: 330585549}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -272,6 +273,23 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &330585549
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 330585543}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bf1a379d6d14f6d9669f932d290a4ff, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::NonECS.HerdAudioPlayer
+  sheepBleat: {fileID: 8300000, guid: bf1c541ee510491495f236cd1cfa908c, type: 3}
+  shepherdCall: {fileID: 8300000, guid: 8cf6f6b7b7d044f3ae2eed663f841e4e, type: 3}
+  alarm: {fileID: 8300000, guid: 53b5e3d5376d49b5be12cfdb106ca95e, type: 3}
+  arrival: {fileID: 8300000, guid: 3a983cc9c75f4ea0b43be0c0909292f5, type: 3}
+  allHome: {fileID: 8300000, guid: f84faea8e4334defb7d5b0145ef9927c, type: 3}
 --- !u!81 &330585544
 AudioListener:
   m_ObjectHideFlags: 0

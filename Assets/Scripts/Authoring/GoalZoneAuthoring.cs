@@ -24,6 +24,8 @@ namespace Authoring
 
                 AddComponent(entity, new HerdCommand());
                 AddComponent(entity, new HerdStats());
+                AddComponent<HerdSoundState>(entity);
+                AddBuffer<SoundRequest>(entity);
             }
         }
     }
